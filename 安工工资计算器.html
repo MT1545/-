@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工资离线计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: #f2f3f5;
+            padding: 15px;
+        }
+        .container {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .item {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            margin-bottom: 4px;
+            color: #666;
+            font-size: 15px;
+        }
+        input {
+            width: 100%;
+            height: 44px;
+            padding: 0 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .btn {
+            width: 100%;
+            height: 46px;
+            background: #1677ff;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 17px;
+            margin-top: 10px;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background: #eef7ff;
+            border-radius: 8px;
+            line-height: 1.8;
+        }
+        .formula {
+            margin-top: 12px;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #444;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>工资离线计算器</h2>
+
+        <div class="item">
+            <label>月份(1-12)</label>
+            <input type="number" id="month" placeholder="输入月份">
+        </div>
+        <div class="item">
+            <label>日工资</label>
+            <input type="number" id="daySalary" placeholder="输入每日工资">
+        </div>
+        <div class="item">
+            <label>缺勤天数</label>
+            <input type="number" id="absent" placeholder="缺勤天数">
+        </div>
+        <div class="item">
+            <label>星期天上班天数</label>
+            <input type="number" id="sunDays" placeholder="周日上班天数">
+        </div>
+        <div class="item">
+            <label>加班小时数</label>
+            <input type="number" id="overTimeHour" placeholder="加班总小时">
+        </div>
+        <div class="item">
+            <label>奖金</label>
+            <input type="number" id="bonus" placeholder="奖金金额">
+        </div>
+        <div class="item">
+            <label>罚款</label>
+            <input type="number" id="fine" placeholder="罚款金额">
+        </div>
+
+        <button class="btn" onclick="calc()">立即计算</button>
+
+        <div class="result" id="resBox"></div>
+        <div class="formula" id="formulaBox"></div>
+    </div>
+
+    <script>
+        // 获取当月天数（平年2月28天）
+        function getMonthDay(m) {
+            const dayArr = [31,28,31,30,31,30,31,31,30,31,30,31];
+            return dayArr[m - 1] || 30;
+        }
+
+        function calc() {
+            // 获取输入
+            let month = parseInt(document.getElementById('month').value) || 1;
+            let daySalary = parseFloat(document.getElementById('daySalary').value) || 0;
+            let absent = parseFloat(document.getElementById('absent').value) || 0;
+            let sunDays = parseFloat(document.getElementById('sunDays').value) || 0;
+            let overTimeHour = parseFloat(document.getElementById('overTimeHour').value) || 0;
+            let bonus = parseFloat(document.getElementById('bonus').value) || 0;
+            let fine = parseFloat(document.getElementById('fine').value) || 0;
+
+            // 1.当月天数
+            let monthTotalDay = getMonthDay(month);
+
+            // 2.系数a
+            let judge = sunDays * 12;
+            let a = judge > 30 ? 1.75 : 1.5;
+
+            // 3.定义B、C
+            let B = monthTotalDay - absent - 1.5 * sunDays;
+            let C = 1.5 * sunDays;
+
+            // 4.工资公式
+            let totalSalary = B * daySalary + C * daySalary * a + overTimeHour * daySalary / 8 + bonus - fine;
+
+            // 结果展示
+            let resHtml = `
+当月天数：${monthTotalDay} 天<br>
+周日上班天数×12：${judge}<br>
+系数a：${a}<br>
+B = 当月天数-缺勤天数-1.5×周日上班天数 = ${B.toFixed(2)}<br>
+C = 1.5×周日上班天数 = ${C.toFixed(2)}<br>
+<strong>实发工资：${totalSalary.toFixed(2)} 宽扎</strong>
+            `;
+            document.getElementById('resBox').innerHTML = resHtml;
+
+            // 公式展示
+            let formulaHtml = `
+【计算公式说明】<br>
+1. 系数a：周日上班天数×12 ≤30 → a=1.5 ；>30 → a=1.75<br>
+2. B = 当月天数 - 缺勤天数 - 1.5×星期天上班天数<br>
+3. C = 1.5×星期天上班天数<br>
+4. 工资 = B×日工资 + C×日工资×a + 加班小时×日工资÷8 + 奖金 - 罚款<br><br>
+【代入数值计算】<br>
+B = ${monthTotalDay} - ${absent} - 1.5×${sunDays} = ${B.toFixed(2)}<br>
+C = 1.5×${sunDays} = ${C.toFixed(2)}<br>
+工资 = ${B.toFixed(2)}×${daySalary} + ${C.toFixed(2)}×${daySalary}×${a} + ${overTimeHour}×${daySalary}÷8 + ${bonus} - ${fine}
+            `;
+            document.getElementById('formulaBox').innerHTML = formulaHtml;
+        }
+    </script>
+</body>
+</html>
